@@ -4,7 +4,7 @@
 
 Sync a dub to the original audio track: compare them on an overlaid spectrogram and waveform, find the speed change and delay, cut and realign, and export.
 
-![img](assets/image.png)
+![img](assets/image.webp)
 
 ## Install
 
