@@ -1,3 +1,7 @@
+# hdsync 0.13.0 - 2026.12.12.:
+- scrolling: the picture is drawn 10% wider than the view on both sides, so a small scroll shows finished columns at once instead of an empty strip, and scrolling by a fraction of a pixel reuses the computed columns instead of calculating all of them again
+- documentation: the project file description moved to `docs/project_file.md`; saved projects link to the new place, older projects still open (0.12.0 and older cannot open projects saved by this version)
+
 # hdsync 0.12.0 - 2026.12.12.:
 - tools: ffmpeg, ffprobe and sox are downloaded to a `tools` folder next to hdsync on Windows and on macOS outside the app bundle too, as on Linux (the macOS app keeps using `~/Library/Application Support/hdsync/tools`); tools already next to the program are moved there once at startup, unless `ffmpeg_path` or `sox_path` points into that folder
 - tools: ffmpeg, ffprobe and sox are handled as one set: the start screen says "Tools were not found" with the Tools setup button when any of them is missing (also when only sox is), and the message about it in the bottom bar at startup is removed; Tools setup has one button for all three (Download, Update or Download again, and Cancel while it runs) instead of one per tool; without sox everything works except exports with Resample or Time-stretch

@@ -1,6 +1,6 @@
 //! The project file: both tracks, the stretch settings and the exact edit, as `key=value` lines that
 //! round-trip exactly (floats are written in their shortest exact form). The format is described in
-//! `project_file.md`. Cut lines have 6 fields: `u, in timeline, delay, action, (cross)fade, dB`; the
+//! `docs/project_file.md`. Cut lines have 6 fields: `u, in timeline, delay, action, (cross)fade, dB`; the
 //! `in timeline` field is for people and ignored when reading.
 //!
 //! Numbers other than `u` and `pos` are rounded to 1 ns. `action` is the join's real kind: `repeat`, `silence` or
@@ -17,12 +17,14 @@ use std::path::{Path, PathBuf};
 
 /// The project file extension and the default name's extension. The only place it is spelled out.
 pub const PROJECT_EXT: &str = "hdsync";
-/// First line of every project file.
-/// First line of the files written by 0.8.0, when the program was still called pitchcompare. Still accepted when reading.
-pub const LEGACY_FIRST_LINE: &str = "# .pitchcompare file documentation: https://github.com/pcrlnd/pitchcompare/blob/main/project_file.md";
 /// Extension of the project files written by 0.8.0.
 pub const LEGACY_PROJECT_EXT: &str = "pitchcompare";
-pub const FIRST_LINE: &str = "# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/project_file.md";
+/// First line of every project file written now: a link to the format documentation.
+pub const FIRST_LINE: &str = "# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/docs/project_file.md";
+/// Start of the first line of a project file, whatever address follows.
+const FIRST_LINE_PREFIX: &str = "# .hdsync file documentation:";
+/// Start of the first line of the files written by 0.8.0, when the program was still called pitchcompare. Still accepted when reading.
+const LEGACY_FIRST_LINE_PREFIX: &str = "# .pitchcompare file documentation:";
 
 /// `<second track's name without extension>.<PROJECT_EXT>` in `dir`.
 pub fn project_path_for(second: &Path, dir: &Path) -> PathBuf {
@@ -140,7 +142,7 @@ pub fn write(p: &Project) -> String {
 /// Whether `text` starts like a project file.
 pub fn is_project_text(text: &str) -> bool {
     let t = text.trim_start_matches('\u{feff}');
-    t.starts_with(FIRST_LINE) || t.starts_with(LEGACY_FIRST_LINE)
+    t.starts_with(FIRST_LINE_PREFIX) || t.starts_with(LEGACY_FIRST_LINE_PREFIX)
 }
 
 /// Whether the file at `path` is an hdsync project file (only its first bytes are read).
@@ -388,7 +390,7 @@ mod tests {
         }
     }
 
-    const EXAMPLE: &str = "# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/project_file.md
+    const EXAMPLE: &str = "# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/docs/project_file.md
 version=1
 original=X:\\code\\hdsync\\test\\eng.ec3
 original_stream=0
@@ -446,6 +448,23 @@ cut=3.5037500228732825, 00:00:04.004s, 0.49625, repeat, 0.005,
         let wild = EXAMPLE.replace("original_gain_db=0.0", "original_gain_db=99").replace("original_drc=off", "original_drc=on").replace("original_drc_ratio=3.0", "original_drc_ratio=0.2");
         let fx = parse(&wild).unwrap().edit.original_fx;
         assert_eq!((fx.gain_db, fx.drc, fx.ratio), (24.0, true, 1.0));
+    }
+
+    const OLD_HDSYNC_FIRST_LINE: &str = "# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/project_file.md";
+    const LEGACY_FIRST_LINE: &str = "# .pitchcompare file documentation: https://github.com/pcrlnd/pitchcompare/blob/main/project_file.md";
+
+    #[test]
+    fn parses_the_old_hdsync_address() {
+        let old = EXAMPLE.replacen(FIRST_LINE, OLD_HDSYNC_FIRST_LINE, 1);
+        assert!(old.starts_with("# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/project_file.md\n"));
+        assert!(is_project_text(&old));
+        assert_eq!(parse(&old).unwrap().second, example().second);
+    }
+
+    #[test]
+    fn written_text_starts_with_the_new_first_line() {
+        assert!(FIRST_LINE.ends_with("/docs/project_file.md"));
+        assert!(write(&example()).starts_with(&format!("{FIRST_LINE}\n")));
     }
 
     #[test]

@@ -80,7 +80,7 @@ The export reads the second track's original file and stream at full quality (al
 
 ### The project file
 
-The project file (`.hdsync`) holds both tracks (absolute paths and audio streams), the stretch settings, the position line and the exact edit: one line per cut with its position, delay, action (`repeat`, `silence`, `original`, `overlap` or `seamless`), fade. It is plain text with `key=value` lines and can be edited in any text editor. The format is described in [project_file.md](../project_file.md). Project files written by 0.8.0, when the program was still called pitchcompare (`.pitchcompare`), open as well.
+The project file (`.hdsync`) holds both tracks (absolute paths and audio streams), the stretch settings, the position line and the exact edit: one line per cut with its position, delay, action (`repeat`, `silence`, `original`, `overlap` or `seamless`), fade. It is plain text with `key=value` lines and can be edited in any text editor. The format is described in [project_file.md](project_file.md). Project files written by 0.8.0, when the program was still called pitchcompare (`.pitchcompare`), open as well.
 
 Open a project file by dropping it on the window, giving it as the only command-line argument, or File > Open project.... It opens the original and the second track (with the stored audio streams, no stream question), sets the stretch mode and frame rates, restores the cuts, delays and gap settings, and moves the position line. A track whose stored path does not exist is looked for next to the project file by its file name. If anything is wrong (a missing file, a missing stream, not a project file), an error is shown and nothing is changed.
 

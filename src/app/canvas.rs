@@ -816,6 +816,13 @@ impl PitchApp {
     }
 
     fn submit_render(&mut self, ctx: &egui::Context, cols: usize, spec_rows: usize, env_rows: usize, wave_rows: usize, view: &View) {
+        // The picture is wider than the view (overscan) and rendered from a position on the column grid,
+        // so scrolling by less than the overscan or a fraction of a column needs no new picture.
+        let max_side = ctx.input(|i| i.max_texture_side);
+        let cols = cols + 2 * crate::render::overscan_pad(cols, max_side);
+        let mut view = view.clone();
+        view.pos = crate::render::snap_pos(view.pos, view.step);
+        let view = &view;
         let key = RenderKey {
             cols,
             spec_rows,

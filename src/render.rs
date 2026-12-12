@@ -114,10 +114,25 @@ impl View {
     }
 }
 
+/// Extra columns rendered on each side of the visible `cols`: 10 % (rounded up), so a small scroll
+/// shows picture instead of an empty strip. The wide picture never exceeds the GPU texture limit.
+pub fn overscan_pad(cols: usize, max_side: usize) -> usize {
+    let wanted = (cols as f64 * 0.10).ceil() as usize;
+    wanted.min(max_side.saturating_sub(cols) / 2)
+}
+
+/// `pos` rounded to a whole multiple of `step`. Rendering from the snapped position gives the same
+/// columns (and cache keys) for every position within the same column, and shifts by exactly one
+/// `step` per column.
+pub fn snap_pos(pos: f64, step: f64) -> f64 {
+    if step > 0.0 { (pos / step).round() * step } else { pos }
+}
+
 pub type Tracks = [Option<Arc<dyn SampleSource>>; 2];
 
 pub struct Request {
     pub generation: u64,
+    /// Columns to render: the visible width plus the overscan on both sides.
     pub cols: usize,
     pub spec_rows: usize,
     pub env_rows: usize,
@@ -159,7 +174,7 @@ impl Renderer {
                         return;
                     }
                     ctx.request_repaint();
-                    // Warm the cache just outside the picture; abandoned as soon as a newer request waits.
+                    // Warm the cache just outside the (overscanned) picture; abandoned as soon as a newer request waits.
                     preload(&cache, &req, &|| !req_rx.is_empty());
                 }
             })
@@ -396,7 +411,7 @@ fn column_parts<'a>(
     parts
 }
 
-/// Fills the cache for `ceil(10%)` of the visible width left and right of the picture, with the
+/// Fills the cache for `ceil(10%)` of the picture width (which already includes the overscan) left and right of the picture, with the
 /// same keys those columns get once scrolled into view. Builds no pixels, never waits for
 /// decoding, and stops as soon as `abort` says so.
 fn preload(cache: &ColumnCache, req: &Request, abort: &(dyn Fn() -> bool + Sync)) {
@@ -771,6 +786,153 @@ mod tests {
         assert_eq!(light_pixel(255, 255, false, HT_IMPROVED_BOTH), HT_IMPROVED_BOTH);
         assert_eq!(dark_pixel(255, 0, false, HT_IMPROVED_BOTH), Color32::from_rgb(255, 0, 0));
         assert_eq!(dark_pixel(0, 255, false, HT_IMPROVED_BOTH), Color32::from_rgb(0, 255, 0));
+    }
+
+    struct Mem(u64, Vec<f32>);
+
+    impl SampleSource for Mem {
+        fn id(&self) -> u64 {
+            self.0
+        }
+        fn rate(&self) -> u32 {
+            16000
+        }
+        fn len(&self) -> Option<i64> {
+            Some(self.1.len() as i64)
+        }
+        fn read(&self, start: i64, out: &mut [f32], _wait: bool) -> bool {
+            for (i, o) in out.iter_mut().enumerate() {
+                let n = start + i as i64;
+                *o = if n >= 0 { self.1.get(n as usize).copied().unwrap_or(0.0) } else { 0.0 };
+            }
+            true
+        }
+        fn version(&self) -> u64 {
+            0
+        }
+    }
+
+    fn noise(seconds: usize, seed: u64) -> Vec<f32> {
+        let mut state = seed;
+        (0..seconds * 16000)
+            .map(|i| {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let r = ((state >> 33) as f64) / (1u64 << 31) as f64 - 0.5;
+                (r * (0.2 + 0.8 * ((i / 4000) % 3) as f64 / 2.0)) as f32
+            })
+            .collect()
+    }
+
+    fn mem_tracks() -> Tracks {
+        let a: Arc<dyn SampleSource> = Arc::new(Mem(101, noise(20, 1)));
+        let b: Arc<dyn SampleSource> = Arc::new(Mem(102, noise(20, 2)));
+        [Some(a), Some(b)]
+    }
+
+    fn mem_view(pos: f64) -> View {
+        View {
+            pos,
+            edit: Edit::new(0.0),
+            step: 0.010,
+            mode: StretchMode::Untouched,
+            ratio: 1.0,
+            fmax: 8000.0,
+            log_freq: false,
+            window_ms: 43.0,
+            brightness: 32.0,
+            envelope: Envelope::Rms,
+            scheme: ColorScheme::HdaudioTools,
+            custom: [Color32::BLACK; 3],
+            light: false,
+            low_at_top: true,
+            meter_down: false,
+            meter_linear: false,
+            pane_order: [0, 1, 2],
+            u_lo: 0.0,
+            u_hi: 1.0,
+        }
+    }
+
+    fn mem_req(pos: f64, cols: usize, tracks: &Tracks) -> Request {
+        Request { generation: 1, cols, spec_rows: 40, env_rows: 20, wave_rows: 20, view: mem_view(pos), tracks: tracks.clone() }
+    }
+
+    fn column(out: &Output, c: usize) -> Vec<Color32> {
+        let w = out.image.resolution()[0];
+        (0..out.image.resolution()[1]).map(|y| out.image.pixels()[y * w + c]).collect()
+    }
+
+    #[test]
+    fn pad_is_ten_percent_within_the_limit() {
+        assert_eq!(overscan_pad(1600, 16384), 160);
+        assert_eq!(overscan_pad(101, 16384), 11);
+        assert_eq!(overscan_pad(100, 16384), 10);
+        assert_eq!(overscan_pad(1, 16384), 1);
+        assert_eq!(overscan_pad(0, 16384), 0);
+        // Limit reached: the wide width never exceeds it, also for odd leftovers.
+        assert_eq!(overscan_pad(1600, 1700), 50);
+        assert_eq!(overscan_pad(1600, 1701), 50);
+        assert_eq!(overscan_pad(1600, 1602), 1);
+        // Visible width at or above the limit: no overscan.
+        assert_eq!(overscan_pad(2048, 2048), 0);
+        assert_eq!(overscan_pad(3000, 2048), 0);
+        for cols in [1usize, 2, 99, 100, 101, 1599, 1600, 2047] {
+            let pad = overscan_pad(cols, 2048);
+            assert!(cols + 2 * pad <= 2048.max(cols), "{cols}");
+        }
+    }
+
+    #[test]
+    fn snapping_follows_the_column_grid() {
+        let step = 0.010;
+        let a = snap_pos(12.3401, step);
+        assert_eq!(a, snap_pos(12.3399, step));
+        assert_eq!(a, snap_pos(12.3449, step));
+        assert!((a - 12.34).abs() < 1e-9);
+        assert!((snap_pos(12.3451, step) - a - step).abs() < 1e-9);
+        for k in 0..50 {
+            let d = snap_pos(5.0 + (k + 1) as f64 * step, step) - snap_pos(5.0 + k as f64 * step, step);
+            assert!((d - step).abs() < 1e-9, "{k}: {d}");
+        }
+        assert!((snap_pos(7.3, step) - 7.3).abs() <= step / 2.0);
+    }
+
+    #[test]
+    fn overscan_shows_the_right_audio() {
+        let tracks = mem_tracks();
+        let cache = ColumnCache::default();
+        for visible in [100usize, 101] {
+            let pad = overscan_pad(visible, 16384);
+            let wide = visible + 2 * pad;
+            let pos = 8.0;
+            let narrow = render(&cache, &mem_req(pos, visible, &tracks));
+            let w = render(&cache, &mem_req(pos, wide, &tracks));
+            assert_eq!(w.image.resolution()[0], wide);
+            for k in 0..visible {
+                assert_eq!(column(&w, pad + k), column(&narrow, k), "visible {visible} k {k}");
+            }
+            // Scrolled by whole columns: the same columns, shifted.
+            for n in [1usize, 3, 7] {
+                let s = render(&cache, &mem_req(pos + n as f64 * 0.010, wide, &tracks));
+                for c in 0..wide - n {
+                    assert_eq!(column(&s, c), column(&w, c + n), "visible {visible} n {n} c {c}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn scrolling_reuses_cached_columns() {
+        let tracks = mem_tracks();
+        let cache = ColumnCache::default();
+        let req = mem_req(8.0, 120, &tracks);
+        render(&cache, &req);
+        preload(&cache, &req, &|| false);
+        let before = cache.len();
+        for n in [1.0, 5.0, -4.0, 12.0] {
+            render(&cache, &mem_req(8.0 + n * 0.010, 120, &tracks));
+        }
+        assert_eq!(cache.len(), before);
     }
 
     #[test]

@@ -34,7 +34,7 @@ Options, install locations and manual downloads: [docs/install.md](docs/install.
 - exports to WAV, FLAC, AC-3, E-AC-3, AAC or Opus, with optional peak or LUFS normalization
 - saves the work as a project file to continue later
 
-[Manual](docs/manual.md) · [Install](docs/install.md) · [Configuration](docs/configuration.md) · [Project file](project_file.md) · [Changelog](changelog.md)
+[Manual](docs/manual.md) · [Install](docs/install.md) · [Configuration](docs/configuration.md) · [Project file](docs/project_file.md) · [Changelog](changelog.md)
 
 ## Credits
 

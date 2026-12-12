@@ -1,11 +1,11 @@
 # The hdsync project file
 
-Export writes `<second track name>.hdsync` (the extension and the default name are set in one place in the program; you can rename the file). It is plain text. Open it by dropping it on the window, as the only command-line argument (`hdsync file.hdsync`) or File > Open project.... Files written by 0.8.0, when the program was still called pitchcompare, have the extension `.pitchcompare` and the first line `# .pitchcompare file documentation: https://github.com/pcrlnd/pitchcompare/blob/main/project_file.md`; they have the same content (version=1) and still open.
+Export writes `<second track name>.hdsync` (the extension and the default name are set in one place in the program; you can rename the file). It is plain text. Open it by dropping it on the window, as the only command-line argument (`hdsync file.hdsync`) or File > Open project.... Files written by 0.8.0, when the program was still called pitchcompare, have the extension `.pitchcompare` and the first line `# .pitchcompare file documentation: https://github.com/pcrlnd/pitchcompare/blob/main/project_file.md`; they have the same content (version=1) and still open. Files written by 0.9.0 to 0.12.0 have the page's old address (without `docs/`) in the first line and open as well; 0.12.0 and older do not open files written by 0.13.0 or newer.
 
 Example:
 
 ```
-# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/project_file.md
+# .hdsync file documentation: https://github.com/pcrlnd/hdsync/blob/main/docs/project_file.md
 version=1
 original=X:\code\hdsync\test\eng.ec3
 original_stream=0

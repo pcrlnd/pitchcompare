@@ -174,6 +174,11 @@ impl ColumnCache {
         Some(col)
     }
 
+    #[cfg(test)]
+    pub fn len(&self) -> usize {
+        self.map.lock().unwrap().map.len()
+    }
+
     pub fn forget_source(&self, id: u64) {
         self.map.lock().unwrap().map.retain(|k, _| k.source != id);
         self.waves.forget(id);

@@ -619,7 +619,7 @@ pub struct ListMeta {
     pub pos: f64,
 }
 
-/// Text of the project file (see `project_file.md`).
+/// Text of the project file (see `docs/project_file.md`).
 pub fn project_text(job: &Job, meta: &ListMeta) -> String {
     crate::project::write(&crate::project::Project {
         original: job.original.as_ref().map(|(p, st)| (p.clone(), st.audio_index)),
