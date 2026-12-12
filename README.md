@@ -22,10 +22,22 @@ curl -fsSL https://pcro.land/hdsync-install | sh
 
 Options, install locations and manual downloads: [docs/install.md](docs/install.md).
 
+## What it does
+
+- compares a dub to the original audio with overlaid spectrogram, levels and waveform
+- fixes speed differences (PAL, NTSC, 24 or any custom frame rate) with resampling or pitch-preserving time-stretch
+- sets the delay by hand or searches for it, and plays both tracks together or original left / dub right to check
+- cuts the dub so each part can be moved separately, with different ways to fill the gaps:
+  - silence with configurable fade-in/fade-out
+  - repeating the dub from before the gap, with crossfade
+  - the original audio with configurable crossfades; its gain and DRC can be matched to the dub with one click
+- exports to WAV, FLAC, AC-3, E-AC-3, AAC or Opus, with optional peak or LUFS normalization
+- saves the work as a project file to continue later
+
 [Manual](docs/manual.md) · [Install](docs/install.md) · [Configuration](docs/configuration.md) · [Project file](project_file.md) · [Changelog](changelog.md)
 
 ## Credits
 
-- Inspired by compare2 from hdaudio-tools by A'rpi.
-- Icons: [Lucide](https://lucide.dev) (ISC license, see `assets/fonts/LUCIDE-LICENSE.txt`).
-- Fonts: Fira Sans, Fira Code, IBM Plex, Inter, JetBrains Mono, Geist (SIL Open Font License, see `assets/fonts/*-OFL.txt`).
+- Inspired by compare2 from [hdaudio-tools](https://github.com/gereoffy/hdaudio-tools) by A'rpi.
+- Icons: [Lucide](https://lucide.dev)
+- Fonts: Fira Sans, Fira Code, IBM Plex, Inter, JetBrains Mono, Geist

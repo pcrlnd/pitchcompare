@@ -7,6 +7,7 @@
 - frequency presets: the 4k/8k/16k/24k buttons left of the spectrogram have the same width and a small gap above them, and the strip they are in is wider, so the Hz labels next to the buttons are no longer left out
 - window titles are centred on the whole window, not on the space left of the close button
 - Help: Tools setup is removed (it is in the Tools menu); About: the description is updated and the ffmpeg and config paths are removed
+- documentation: the README has a short list of what hdsync does
 
 # hdsync 0.11.0 - 2026.12.11.:
 - decoding: on-demand decoding is removed; every file is decoded upfront into a cached mono mixdown at the file's own sample rate (no rate option anymore; `decode_mode` and `upfront_rate` in `config.toml` are ignored)
